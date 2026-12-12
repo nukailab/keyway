@@ -13,6 +13,7 @@ import {
   type ServiceDetail,
 } from "./monitoring.ts";
 import { readIncidents, type IncidentLog } from "./incidents.ts";
+import { infrastructureSchema, readInfrastructure } from "./infrastructure.ts";
 import { readMemberStatus } from "./viewer.ts";
 import { probeId } from "./targets.ts";
 
@@ -138,6 +139,30 @@ export function registerServiceStatusRoutes({ app, config, authenticateRequest }
   const members = shortCache<Awaited<ReturnType<typeof readMemberStatus>>>();
   const errors = { 401: json(errorSchema), 403: json(errorSchema), 503: json(errorSchema) };
   const unavailable = { error: "monitoring_unavailable" };
+  const infrastructure = shortCache<Awaited<ReturnType<typeof readInfrastructure>>>();
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/api/v1/admin/status/infrastructure",
+      description:
+        "Administrator-only infrastructure metrics and 48 samples over the last six hours.",
+      request: { query: z.strictObject({}) },
+      responses: { 200: json(infrastructureSchema), 400: json(errorSchema), ...errors },
+    }),
+    async (c) => {
+      const auth = await authenticateRequest(c);
+      if (!auth) return c.json({ error: "unauthorized" }, 401);
+      if (!hasAdminRole(auth)) return c.json({ error: "forbidden" }, 403);
+      c.header("Cache-Control", "private, no-store");
+      if (!client) return c.json({ configured: false as const }, 200);
+      try {
+        return c.json(await infrastructure("all", () => readInfrastructure(client)), 200);
+      } catch (error) {
+        if (error instanceof PrometheusUnavailable) return c.json(unavailable, 503);
+        throw error;
+      }
+    },
+  );
   app.openapi(
     createRoute({
       method: "get",

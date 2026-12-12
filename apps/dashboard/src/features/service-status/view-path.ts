@@ -1,5 +1,5 @@
 import { LayoutList, Timer, TriangleAlert } from "lucide-react";
-import { ranges, type Range } from "./client";
+import { ranges, type Range, type InfrastructureId } from "./client";
 
 export const serviceTabs = [
   { value: "overview", label: "概覽", icon: LayoutList },
@@ -9,10 +9,19 @@ export const serviceTabs = [
 
 export type ServiceTab = (typeof serviceTabs)[number]["value"];
 type Detail = { id: string; range: Range; tab: ServiceTab };
-export type StatusView = Detail | "services" | "incidents";
+const infrastructureIds = [
+  "idrac",
+  "smart",
+  "zfs",
+  "kubernetes",
+  "backups",
+] as const satisfies readonly InfrastructureId[];
+export type StatusView = Detail | { infrastructure: InfrastructureId } | "services" | "incidents";
 
 export function parseView(_pathname: string, search = window.location.search): StatusView {
   const query = new URLSearchParams(search);
+  const infrastructure = infrastructureIds.find((id) => id === query.get("infrastructure"));
+  if (infrastructure) return { infrastructure };
   const id = query.get("service");
   if (!id || !/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,99}$/.test(id))
     return query.get("tab") === "incidents" ? "incidents" : "services";
@@ -24,6 +33,7 @@ export function parseView(_pathname: string, search = window.location.search): S
 export function viewPath(view: StatusView) {
   if (view === "services") return "/status";
   if (view === "incidents") return "/status?tab=incidents";
+  if ("infrastructure" in view) return "/status?infrastructure=" + view.infrastructure;
   const query = new URLSearchParams({ service: view.id });
   if (view.range !== "24h") query.set("range", view.range);
   if (view.tab !== "overview") query.set("tab", view.tab);

@@ -33,3 +33,13 @@ export type ActiveAlert = components["schemas"]["ActiveAlerts"]["items"][number]
 export async function loadActiveAlerts(signal: AbortSignal): Promise<ActiveAlert[]> {
   return parseAs(schemas.ActiveAlerts)(await request("/admin/alerts/active", { signal })).items;
 }
+
+export type Infrastructure = components["schemas"]["InfrastructureMonitoring"];
+export type InfrastructureData = Extract<Infrastructure, { configured: true }>;
+export type InfrastructureId = InfrastructureData["sections"][number]["id"];
+
+export async function loadInfrastructure(signal: AbortSignal): Promise<Infrastructure> {
+  return parseAs(schemas.InfrastructureMonitoring)(
+    await request("/admin/status/infrastructure", { signal }),
+  );
+}

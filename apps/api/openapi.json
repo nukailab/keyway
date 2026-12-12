@@ -1388,6 +1388,7 @@
           "/api/v1/admin/sign-in-protection/blocks/:id/clear",
           "/api/v1/admin/sign-in-protection/networks",
           "/api/v1/admin/sign-in-protection/networks/:id/delete",
+          "/api/v1/admin/status/infrastructure",
           "/api/v1/admin/status",
           "/api/v1/admin/sync-jobs",
           "/api/v1/admin/sync",
@@ -5540,6 +5541,243 @@
         },
         "required": [
           "items"
+        ]
+      },
+      "InfrastructureMonitoring": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "configured": {
+                "type": "boolean",
+                "enum": [
+                  false
+                ]
+              }
+            },
+            "required": [
+              "configured"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "configured": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "checkedAt": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "collectedAt": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "format": "date-time"
+              },
+              "stale": {
+                "type": "boolean"
+              },
+              "trendStepSeconds": {
+                "type": "integer"
+              },
+              "sections": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/InfrastructureSection"
+                }
+              },
+              "disks": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/InfrastructureDisk"
+                }
+              }
+            },
+            "required": [
+              "configured",
+              "checkedAt",
+              "collectedAt",
+              "stale",
+              "trendStepSeconds",
+              "sections",
+              "disks"
+            ]
+          }
+        ]
+      },
+      "InfrastructureSection": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "enum": [
+              "idrac",
+              "smart",
+              "zfs",
+              "kubernetes",
+              "backups"
+            ]
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "warning",
+              "critical",
+              "unknown"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "metrics": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "label": {
+                  "type": "string"
+                },
+                "value": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "unit": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "label",
+                "value",
+                "unit"
+              ]
+            }
+          },
+          "trend": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "unit": {
+                "type": "string"
+              },
+              "points": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "time": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "value": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "time",
+                    "value"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "label",
+              "unit",
+              "points"
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "reason",
+          "metrics",
+          "trend"
+        ]
+      },
+      "InfrastructureDisk": {
+        "type": "object",
+        "properties": {
+          "slot": {
+            "type": "integer"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "normal",
+              "warning",
+              "critical",
+              "unknown"
+            ]
+          },
+          "readable": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "passed": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "temperatureC": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "powerOnHours": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "grownDefects": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "uncorrected": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "newErrors": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "slot",
+          "state",
+          "readable",
+          "passed",
+          "temperatureC",
+          "powerOnHours",
+          "grownDefects",
+          "uncorrected",
+          "newErrors"
         ]
       },
       "ServiceMonitoring": {
@@ -21431,6 +21669,74 @@
         },
         "tags": [
           "內部"
+        ],
+        "security": [
+          {
+            "keywaySession": []
+          }
+        ],
+        "x-keyway-callers": [
+          "browser"
+        ]
+      }
+    },
+    "/api/v1/admin/status/infrastructure": {
+      "get": {
+        "description": "Administrator-only infrastructure metrics and 48 samples over the last six hours.\n\n**呼叫方式**：瀏覽器　**限流**：不限",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InfrastructureMonitoring"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "管理"
         ],
         "security": [
           {
