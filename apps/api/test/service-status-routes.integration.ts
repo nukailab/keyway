@@ -65,7 +65,7 @@ async function startApi(url?: string) {
   const app = createApp({ db, config });
   const base = await start(createServer(getRequestListener(app.fetch)));
   return (path: string, token?: string) =>
-    fetch(base + "/api/v1/status/" + path, {
+    fetch(base + "/api/v1/" + (path.startsWith("admin/") ? path : "status/" + path), {
       redirect: "error",
       headers: token ? { cookie: sessionCookieName(config.PUBLIC_ORIGIN) + "=" + token } : {},
     });
@@ -151,6 +151,32 @@ try {
   // After warming any administrator caches, recheck a member against the same paths.
   await checkMember(member);
   for (const path of [detail, "incidents"]) assert.equal((await get(path, member)).status, 403);
+  const infra = "admin/status/infrastructure";
+  const prior = queries.length;
+  assert.equal((await get(infra)).status, 401);
+  assert.equal((await get(infra, member)).status, 403);
+  assert.equal((await get(infra + "?query=up", admin)).status, 400);
+  assert.equal((await get(infra + "?range=99d", admin)).status, 400);
+  assert.deepEqual(await (await off(infra, admin)).json(), { configured: false });
+  assert.equal(queries.length, prior);
+  const infraResponse = await get(infra, admin);
+  assert.equal(infraResponse.status, 200);
+  assert.equal(infraResponse.headers.get("cache-control"), "private, no-store");
+  const data = (await infraResponse.json()) as { disks: unknown[]; sections: { state: string }[] };
+  assert.equal(data.disks.length, 16);
+  assert.deepEqual(
+    data.sections.map((s) => s.state),
+    Array(5).fill("unknown"),
+  );
+  assert.equal((await get(infra, member)).status, 403);
+  assert.equal((await get(infra, admin)).status, 200);
+  assert.equal(queries.length, prior + 5, "one cached set of fixed queries");
+  const failed = await startApi(
+    await start(createServer((_, res) => res.writeHead(500).end("sensitive failure"))),
+  );
+  const failure = await failed(infra, admin);
+  assert.equal(failure.status, 503);
+  assert.deepEqual(await failure.json(), { error: "monitoring_unavailable" });
   process.stdout.write(
     "Service status visibility, empty probes, details and incident access verified.\n",
   );

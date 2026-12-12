@@ -550,6 +550,7 @@ export const POLICIES: Record<string, Policy> = {
   "POST /api/v1/admin/sign-in-protection/blocks/{id}/clear": p("管理", S),
   "POST /api/v1/admin/sign-in-protection/networks": p("管理", S),
   "POST /api/v1/admin/sign-in-protection/networks/{id}/delete": p("管理", S),
+  "GET /api/v1/admin/status/infrastructure": p("管理", S),
   "GET /api/v1/admin/status": p("管理", S),
   "GET /api/v1/admin/sync-jobs": p("管理", S),
   "GET /api/v1/admin/sync": p("管理", S),

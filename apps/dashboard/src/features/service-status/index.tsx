@@ -9,7 +9,8 @@ import { ListSkeleton } from "@/ui/skeleton";
 import { formatDateTime } from "@/ui/lib/format";
 import { ActiveAlerts } from "./active-alerts";
 import { StateDot } from "./charts";
-import { loadActiveAlerts, loadMonitoring, loadIncidents } from "./client";
+import { loadActiveAlerts, loadInfrastructure, loadMonitoring, loadIncidents } from "./client";
+import { InfrastructureOverview, InfrastructureView } from "./infrastructure";
 import { IncidentList, IncidentSummary } from "./incidents-view";
 import { overallSummary, stateLabel, stateTone } from "./model";
 import { ServiceRow, SummaryLine } from "./overview";
@@ -33,23 +34,45 @@ export function StatusPage({ me }: { me: Pick<Me, "id" | "roles"> }) {
   // A member projection wins over a stale administrator role in an already open tab.
   const services = data?.configured && data.view === "admin" ? data.services : [];
   const detail =
-    typeof view === "object" && services.some((service) => service.id === view.id) ? view : null;
+    typeof view === "object" && "id" in view && services.some((service) => service.id === view.id)
+      ? view
+      : null;
   const incidents = view === "incidents" && services.length > 0;
-  const showAlerts =
+  const showAdmin =
     admin &&
     !failed &&
     !!data &&
     (!data.configured || data.view === "admin") &&
     !detail &&
     !incidents;
+  const infrastructure = useQuery({
+    ...refresh,
+    queryKey: ["status", me.id, "infrastructure", admin],
+    queryFn: ({ signal }) => loadInfrastructure(signal),
+    enabled: showAdmin,
+  });
+  const selected =
+    showAdmin && typeof view === "object" && "infrastructure" in view ? view.infrastructure : null;
   const alerts = useQuery({
     ...refresh,
     queryKey: ["status", me.id, "active-alerts", admin],
     queryFn: ({ signal }) => loadActiveAlerts(signal),
-    enabled: showAlerts,
+    enabled: showAdmin && !selected,
   });
-  const attention = showAlerts && (
-    <ActiveAlerts items={alerts.data} failed={alerts.isError} retry={() => void alerts.refetch()} />
+  const attention = showAdmin && (
+    <>
+      <ActiveAlerts
+        items={alerts.data}
+        failed={alerts.isError}
+        retry={() => void alerts.refetch()}
+      />
+      <InfrastructureOverview
+        data={infrastructure.data}
+        failed={infrastructure.isError}
+        retry={() => void infrastructure.refetch()}
+        open={(id) => go({ infrastructure: id })}
+      />
+    </>
   );
   const header = (
     <PageHeader
@@ -59,9 +82,14 @@ export function StatusPage({ me }: { me: Pick<Me, "id" | "roles"> }) {
         <RefreshButton
           onClick={() => {
             void result.refetch();
-            if (showAlerts) void alerts.refetch();
+            if (showAdmin) {
+              void alerts.refetch();
+              void infrastructure.refetch();
+            }
           }}
-          refreshing={result.isFetching || (showAlerts && alerts.isFetching)}
+          refreshing={
+            result.isFetching || (showAdmin && (alerts.isFetching || infrastructure.isFetching))
+          }
         />
       }
     />
@@ -78,12 +106,32 @@ export function StatusPage({ me }: { me: Pick<Me, "id" | "roles"> }) {
         />
       </>
     );
+  if (selected)
+    return (
+      <InfrastructureView
+        id={selected}
+        data={infrastructure.data}
+        failed={infrastructure.isError}
+        refreshing={infrastructure.isFetching}
+        retry={() => void infrastructure.refetch()}
+        onBack={() => back("services")}
+      />
+    );
   if (!data.configured || data.services.length === 0)
     return (
       <>
         {header}
         {attention}
-        <EmptyState icon={<Activity />} title={data.configured ? "尚無服務" : "尚未設定監控"} />
+        <EmptyState
+          icon={<Activity />}
+          title={
+            data.configured
+              ? "尚無服務"
+              : showAdmin && infrastructure.data?.configured
+                ? "尚未設定服務監控"
+                : "尚未設定監控"
+          }
+        />
       </>
     );
   // Query strings never enable the detail request. Use only the server's public projection.
