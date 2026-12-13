@@ -85,6 +85,7 @@ import {
   CatalogPage,
   SyncPage,
   NotificationLogPage,
+  GuidesPage,
   StatusPage,
   RolesPage,
   SignInProtectionPage,
@@ -193,6 +194,10 @@ function Screen({
       );
     case "/admin/notifications":
       return <NotificationLogPage />;
+    case "/guides":
+      return (
+        <GuidesPage me={me} root={{ label: contextLabel[context], href: contextHome[context] }} />
+      );
     case "/status":
       return (
         <StatusPage me={me} root={{ label: contextLabel[context], href: contextHome[context] }} />
@@ -219,6 +224,7 @@ const ownHeader = new Set<RoutePath>([
   "/account/app-consents",
   "/notifications",
   "/announcements",
+  "/guides",
   "/status",
   "/security",
   "/security/passkeys",

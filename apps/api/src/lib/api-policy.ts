@@ -313,6 +313,7 @@ export const POLICIES: Record<string, Policy> = {
   "POST /api/v1/invite/{token}/passkey/verify": internal(["anyone"]),
 
   // 帳號
+  "GET /api/v1/guides": internal(S),
   "GET /api/v1/status/monitoring": p("服務狀態", S),
   "GET /api/v1/status/monitoring/{id}": p("管理", S),
   "GET /api/v1/status/incidents": p("管理", S),

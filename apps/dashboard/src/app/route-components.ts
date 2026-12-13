@@ -69,6 +69,8 @@ const loadNotificationLogPage = () =>
 export const NotificationLogPage = lazy(
   timedImport("/chunk/notification-log-page", loadNotificationLogPage),
 );
+const loadGuidesPage = () => import("@/features/guides");
+export const GuidesPage = lazy(timedImport("/chunk/guides-page", loadGuidesPage));
 const loadStatusPage = () =>
   import("@/features/service-status").then((m) => ({ default: m.StatusPage }));
 export const StatusPage = lazy(timedImport("/chunk/status-page", loadStatusPage));
@@ -123,6 +125,7 @@ const loaders: Record<RoutePath, () => Promise<unknown>> = {
   "/admin/apps": loadCatalogPage,
   "/admin/routes": loadCatalogPage,
   "/admin/notifications": loadNotificationLogPage,
+  "/guides": loadGuidesPage,
   "/status": loadStatusPage,
   "/admin/roles": loadRolesPage,
   "/admin/sign-in": loadSignInProtectionPage,

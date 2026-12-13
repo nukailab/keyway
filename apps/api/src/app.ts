@@ -12,6 +12,7 @@ import { createPushSender, type PushSender } from "./features/notifications/web-
 import { registerOnboardingRoutes } from "./features/onboarding/routes.ts";
 import { registerAlertRoutes, ALERTS_PATH } from "./features/alerts/routes.ts";
 import { ALERT_BODY_LIMIT } from "./features/alerts/webhook.ts";
+import { registerGuideRoutes } from "./features/guides/routes.ts";
 import { registerServiceStatusRoutes } from "./features/service-status/routes.ts";
 import { registerRoleRoutes } from "./features/roles/routes.ts";
 import { registerAppConsentRoutes } from "./features/account/app-consent.ts";
@@ -234,6 +235,7 @@ export function createApp({
   registerCliConfigRoutes(context);
   registerCliSessionRoutes(context);
   registerAlertRoutes(context);
+  registerGuideRoutes(context);
   registerServiceStatusRoutes(context);
   registerOnboardingRoutes(context);
   registerRoleRoutes(context);

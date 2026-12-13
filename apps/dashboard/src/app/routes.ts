@@ -11,6 +11,7 @@ export type RoutePath =
   | "/account/app-consents"
   | "/notifications"
   | "/status"
+  | "/guides"
   | "/announcements"
   | "/security"
   | "/security/passkeys"
@@ -41,6 +42,7 @@ const labels: Record<RoutePath, string> = {
   "/account/app-consents": "授權的應用",
   "/notifications": "通知",
   "/status": "服務狀態",
+  "/guides": "操作指南",
   "/announcements": "公告",
   "/security": "帳號安全",
   "/security/passkeys": "Passkey",
@@ -72,7 +74,12 @@ export const isRoutePath = (path: string): path is RoutePath =>
 export const canUseServices = (roles: readonly string[]) =>
   roles.includes("admin") || roles.includes("member");
 
-const serviceRoutes = new Set<RoutePath>(["/services/apps", "/services/routes", "/docs/gateway"]);
+const serviceRoutes = new Set<RoutePath>([
+  "/services/apps",
+  "/services/routes",
+  "/docs/gateway",
+  "/guides",
+]);
 
 /** 管理主控台: `/admin` and everything below it. */
 export const isConsoleRoute = (route: string) => route === "/admin" || route.startsWith("/admin/");
@@ -90,6 +97,7 @@ export function canOpenRoute(route: RoutePath, roles: readonly string[]): boolea
 
 /** Sections whose own sub-pages live under their path (e.g. /admin/routes/a/<id>). */
 const nestedSections: RoutePath[] = [
+  "/guides",
   "/announcements",
   "/account/notifications",
   "/account/nas",
