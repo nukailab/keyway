@@ -62,14 +62,20 @@ export type NavNode = {
 };
 export type NavGroup = { title?: string; items: NavNode[] };
 
+const support: NavGroup = {
+  title: "說明與支援",
+  items: [
+    { path: "/status", label: "服務狀態", short: "狀態", icon: Gauge },
+    { path: "/guides", label: "操作指南", short: "指南", icon: BookOpen },
+  ],
+};
+
 const workspaceTree: NavGroup[] = [
   {
     items: [
       // The home page is the launcher; it is in both sidebars.
       { path: "/", label: "應用", short: "應用", icon: LayoutGrid },
       { path: "/notifications", label: "通知", short: "通知", icon: Bell },
-      { path: "/status", label: "服務狀態", short: "狀態", icon: Gauge },
-      { path: "/guides", label: "操作指南", short: "指南", icon: BookOpen },
       { path: "/announcements", label: "公告", short: "公告", icon: Megaphone },
     ],
   },
@@ -122,6 +128,7 @@ const workspaceTree: NavGroup[] = [
       },
     ],
   },
+  support,
 ];
 
 const consoleTree: NavGroup[] = [
@@ -148,8 +155,6 @@ const consoleTree: NavGroup[] = [
           { href: "/docs/gateway", label: "應用整合" },
         ],
       },
-      { path: "/status", label: "服務狀態", short: "狀態", icon: Gauge },
-      { path: "/guides", label: "操作指南", short: "指南", icon: BookOpen },
       { path: "/admin/nas", label: "NAS 帳號", short: "NAS", icon: HardDrive },
     ],
   },
@@ -163,6 +168,7 @@ const consoleTree: NavGroup[] = [
       { path: "/admin/audit", label: "稽核紀錄", short: "稽核", icon: ClipboardList },
     ],
   },
+  support,
 ];
 
 export type NavOptions = {
