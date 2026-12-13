@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
   CirclePlay,
-  Fingerprint,
+  UserRoundCheck,
   HardDriveDownload,
   SquareTerminal,
   MonitorCog,
@@ -42,7 +42,7 @@ import { guidePath, guidesHome, parseGuide, searchGuides, type Guide } from "./m
 const defaults = { q: "" };
 const guideIcons = new Map<string, LucideIcon>([
   ["start", CirclePlay],
-  ["identity", Fingerprint],
+  ["identity", UserRoundCheck],
   ["smb", HardDriveDownload],
   ["ssh", SquareTerminal],
   ["idrac", MonitorCog],
