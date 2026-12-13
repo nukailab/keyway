@@ -21573,6 +21573,8 @@ export interface components {
         NasAccount: {
             /** Format: uuid */
             userId: string;
+            linked: boolean;
+            nasUid: number | null;
             username: string;
             /** @enum {string} */
             tier: "MEMBER" | "ADMIN";
