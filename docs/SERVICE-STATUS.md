@@ -35,3 +35,26 @@ for active administrators only, even when push is enabled. There is no alert
 email or web push. Resolution updates the existing entry, and retries of the
 same firing are ignored. Resolved state is retained for 30 days. Check the
 source in Alertmanager when delivery is interrupted.
+
+## Private DSM telemetry in the NUK fork
+
+For a single API replica with an existing environment-managed DSM connection,
+`NUK_DSM_METRICS_ENABLED=true` enables a separate loopback listener on port 9307.
+Only a private monitoring proxy should forward `GET /metrics/dsm` to it. Keep
+the public listener closed to this path. The metrics endpoint has no built-in
+authentication and must never be exposed directly. Do not copy the DSM
+credentials to Grafana, Prometheus or a new workload. This option does not
+enable account sync.
+
+The API reads DSM once a minute and caches a snapshot for up to 150 seconds.
+Scrapes do not trigger DSM requests. The four source gauges under `nuk_dsm_`
+are `storage_up`, `io_up`, `smb_up` and `connections_up`. A failed source omits
+its measurements. An incomplete connection list does not count as zero.
+`nuk_dsm_up` indicates whether all four sources succeeded. Check the separate
+Prometheus target health for transport failures.
+
+Capacity, usage and free bytes aggregate DSM volumes. Volumes not reporting
+normal are counted separately. Volume I/O and SMB2 command rates are DSM
+snapshots, not cumulative counters. Missing SMB command data remains absent.
+SMB service configuration and the number of matching connections do not prove
+client reachability. No username, host, device label or file path is exported.

@@ -10,6 +10,7 @@ import { createOidcProvider, createOidcServer } from "./idp/oidc.ts";
 import { createSamlServer } from "./idp/saml.ts";
 import { startIconCleanup } from "./features/application-icons/storage.ts";
 import { startNasSync } from "./features/nas/sync.ts";
+import { startDsmMetrics } from "./features/service-status/dsm-metrics.ts";
 import { startRetention } from "./features/retention/retention.ts";
 import { startAnnouncementEmails } from "./features/announcements/email.ts";
 import { startNotificationDelivery } from "./features/notifications/delivery.ts";
@@ -45,6 +46,7 @@ const app = createApp({
 const jobs = [
   startIconCleanup(db, config, coordination),
   startNasSync(db, config, coordination),
+  startDsmMetrics(config),
   startRetention(db, coordination),
   startNotificationDelivery(db, config, coordination),
   startAnnouncementEmails(db, config, coordination),
