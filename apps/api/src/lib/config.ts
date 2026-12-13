@@ -320,6 +320,7 @@ const nasSchema = z
   .object({
     NAS_OIDC_CLIENT_ID: z.string().min(1).default("nas"),
     NAS_SYNC_ENABLED: flag("false"),
+    NUK_DSM_METRICS_ENABLED: flag("false"),
     NAS_USER_DELETION: z.enum(["notice", "disable"]).default("notice"),
     /** Every NAS member joins this group; administrators join NAS_ADMIN_GROUP as well. */
     NAS_MEMBER_GROUP: dsmGroup("keyway_members"),
