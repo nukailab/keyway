@@ -1148,6 +1148,7 @@
               "/notifications",
               "/announcements",
               "/status",
+              "/guides",
               "/security",
               "/security/passkeys",
               "/security/authenticator",
@@ -1231,6 +1232,7 @@
           "/api/v1/auth/passkey/verify",
           "/api/v1/auth/mfa/verify",
           "/api/v1/auth/oauth/:id/start",
+          "/api/v1/guides",
           "/api/v1/status/monitoring",
           "/api/v1/status/monitoring/:id",
           "/api/v1/status/incidents",
@@ -1416,6 +1418,7 @@
           "/chunk/sync-page",
           "/chunk/notification-log-page",
           "/chunk/status-page",
+          "/chunk/guides-page",
           "/chunk/roles-page",
           "/chunk/sign-in-protection-page",
           "/chunk/audit-page",
@@ -5535,6 +5538,55 @@
                 "summary",
                 "count",
                 "since"
+              ]
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "GuideIndex": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "slug": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                },
+                "adminOnly": {
+                  "type": "boolean"
+                },
+                "sections": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string"
+                      },
+                      "body": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "title",
+                      "body"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "slug",
+                "title",
+                "adminOnly",
+                "sections"
               ]
             }
           }
@@ -14176,6 +14228,7 @@
                       "/notifications",
                       "/announcements",
                       "/status",
+                      "/guides",
                       "/security",
                       "/security/passkeys",
                       "/security/authenticator",
@@ -21653,6 +21706,54 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ActiveAlerts"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "內部"
+        ],
+        "security": [
+          {
+            "keywaySession": []
+          }
+        ],
+        "x-keyway-callers": [
+          "browser"
+        ]
+      }
+    },
+    "/api/v1/guides": {
+      "get": {
+        "description": "Operational guides visible to the signed-in member.\n\n**呼叫方式**：瀏覽器　**限流**：不限",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuideIndex"
                 }
               }
             }

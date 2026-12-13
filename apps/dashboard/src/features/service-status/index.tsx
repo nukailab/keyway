@@ -101,8 +101,14 @@ export function StatusPage({
       }
     />
   );
+  const open = (id: string) => go({ id, range: "24h", tab: "overview" });
+  const onBack = () => back("services");
+  // One mounted stage for every branch. Hardware is navigable even with zero service probes.
+  let body;
+  let viewKey = "services";
+  let depth = 0;
   if (failed || !data)
-    return (
+    body = (
       <>
         {header}
         <PageState
@@ -113,21 +119,21 @@ export function StatusPage({
         />
       </>
     );
-  if (selected)
-    return (
-      <ViewTransition viewKey={`hardware/${selected}`} depth={1}>
-        <InfrastructureView
-          id={selected}
-          data={infrastructure.data}
-          failed={infrastructure.isError}
-          refreshing={infrastructure.isFetching}
-          retry={() => void infrastructure.refetch()}
-          onBack={() => back("services")}
-        />
-      </ViewTransition>
+  else if (selected) {
+    viewKey = `hardware/${selected}`;
+    depth = 1;
+    body = (
+      <InfrastructureView
+        id={selected}
+        data={infrastructure.data}
+        failed={infrastructure.isError}
+        refreshing={infrastructure.isFetching}
+        retry={() => void infrastructure.refetch()}
+        onBack={onBack}
+      />
     );
-  if (!data.configured || data.services.length === 0)
-    return (
+  } else if (!data.configured || data.services.length === 0)
+    body = (
       <>
         {header}
         {attention}
@@ -144,9 +150,9 @@ export function StatusPage({
       </>
     );
   // Query strings never enable the detail request. Use only the server's public projection.
-  if (data.view === "member") {
+  else if (data.view === "member") {
     const summary = overallSummary(data.services);
-    return (
+    body = (
       <>
         {header}
         <Section caption={summary.text}>
@@ -162,58 +168,59 @@ export function StatusPage({
         </Section>
       </>
     );
-  }
-  const open = (id: string) => go({ id, range: "24h", tab: "overview" });
-  const onBack = () => back("services");
-  if (incidents)
-    return (
-      <ViewTransition viewKey="incidents" depth={1}>
-        <Incidents key={me.id} viewer={me.id} onBack={onBack} open={open} />
-      </ViewTransition>
+  } else if (incidents) {
+    viewKey = "incidents";
+    depth = 1;
+    body = <Incidents key={me.id} viewer={me.id} onBack={onBack} open={open} />;
+  } else if (detail) {
+    viewKey = `service/${detail.id}`;
+    depth = 2;
+    body = (
+      <ServiceView
+        key={me.id + ":" + detail.id}
+        id={detail.id}
+        viewer={me.id}
+        onBack={onBack}
+        tab={detail.tab}
+        range={detail.range}
+        onRange={(range) => replace({ ...detail, range })}
+        onTab={(tab) => replace({ ...detail, tab })}
+      />
     );
-  if (detail)
-    return (
-      <ViewTransition viewKey={`service/${detail.id}`} depth={2}>
-        <ServiceView
-          key={me.id + ":" + detail.id}
-          id={detail.id}
-          viewer={me.id}
-          onBack={onBack}
-          tab={detail.tab}
-          range={detail.range}
-          onRange={(range) => replace({ ...detail, range })}
-          onTab={(tab) => replace({ ...detail, tab })}
-        />
-      </ViewTransition>
+  } else
+    body = (
+      <>
+        {header}
+        <SummaryLine services={data.services} />
+        {attention}
+        <Section
+          caption="服務"
+          info="色帶顯示過去 30 天的可用率。灰色表示沒有檢測資料，小圖顯示近 24 小時的回應時間。"
+          footer={`更新於 ${formatDateTime(data.checkedAt)}`}
+        >
+          {data.services.map((service) => (
+            <ServiceRow
+              key={service.id}
+              service={service}
+              historyEnd={data.historyEnd}
+              stepSeconds={data.historyStepSeconds}
+              onOpen={open}
+            />
+          ))}
+        </Section>
+        <Section>
+          <NavigationRow
+            icon={History}
+            title="中斷紀錄"
+            href={viewPath("incidents")}
+            onNavigate={() => go("incidents")}
+          />
+        </Section>
+      </>
     );
   return (
-    <ViewTransition viewKey="services" depth={0}>
-      {header}
-      <SummaryLine services={data.services} />
-      {attention}
-      <Section
-        caption="服務"
-        info="色帶顯示過去 30 天的可用率。灰色表示沒有檢測資料，小圖顯示近 24 小時的回應時間。"
-        footer={`更新於 ${formatDateTime(data.checkedAt)}`}
-      >
-        {data.services.map((service) => (
-          <ServiceRow
-            key={service.id}
-            service={service}
-            historyEnd={data.historyEnd}
-            stepSeconds={data.historyStepSeconds}
-            onOpen={open}
-          />
-        ))}
-      </Section>
-      <Section>
-        <NavigationRow
-          icon={History}
-          title="中斷紀錄"
-          href={viewPath("incidents")}
-          onNavigate={() => go("incidents")}
-        />
-      </Section>
+    <ViewTransition viewKey={viewKey} depth={depth}>
+      {body}
     </ViewTransition>
   );
 }

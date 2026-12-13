@@ -1,3 +1,4 @@
+import { guideContent } from "../features/guides/content.ts";
 import { probeTargets } from "../features/service-status/targets.ts";
 import { accountMappings } from "../idp/account-mapping.ts";
 import { BlockList } from "node:net";
@@ -75,6 +76,7 @@ const serverSchema = z.object({
     .string()
     .regex(/^[!-~]{32,256}$/)
     .optional(),
+  KEYWAY_GUIDES_JSON: guideContent.optional(),
   KEYWAY_MONITORING_JSON: z
     .string()
     .transform((value, ctx): unknown => {

@@ -2,6 +2,7 @@ import {
   AppWindow,
   Bell,
   Bot,
+  BookOpen,
   ClipboardList,
   Gauge,
   HardDrive,
@@ -68,6 +69,7 @@ const workspaceTree: NavGroup[] = [
       { path: "/", label: "應用", short: "應用", icon: LayoutGrid },
       { path: "/notifications", label: "通知", short: "通知", icon: Bell },
       { path: "/status", label: "服務狀態", short: "狀態", icon: Gauge },
+      { path: "/guides", label: "操作指南", short: "指南", icon: BookOpen },
       { path: "/announcements", label: "公告", short: "公告", icon: Megaphone },
     ],
   },
@@ -147,6 +149,7 @@ const consoleTree: NavGroup[] = [
         ],
       },
       { path: "/status", label: "服務狀態", short: "狀態", icon: Gauge },
+      { path: "/guides", label: "操作指南", short: "指南", icon: BookOpen },
       { path: "/admin/nas", label: "NAS 帳號", short: "NAS", icon: HardDrive },
     ],
   },
@@ -222,7 +225,7 @@ export function productOf(context: ConsoleContext, route: RoutePath): NavNode | 
  * Pages everyone uses (the launcher at /, 應用整合): in both sidebars, and opening one keeps
  * the context one is in rather than switching (2026-12-02).
  */
-const sharedRoutes = new Set<RoutePath>(["/", "/docs/gateway", "/status"]);
+const sharedRoutes = new Set<RoutePath>(["/", "/docs/gateway", "/status", "/guides"]);
 
 /** The context a page belongs to; shared pages stay in the one remembered. */
 export function contextOf(route: RoutePath, remembered: ConsoleContext): ConsoleContext {
@@ -257,6 +260,7 @@ const equivalents: [workspace: string, console: string][] = [
   ["/account/nas", "/admin/nas"],
   ["/docs/gateway", "/docs/gateway"],
   ["/status", "/status"],
+  ["/guides", "/guides"],
 ];
 
 /** Where switching context leads: the equivalent page when there is one, else the overview. */
