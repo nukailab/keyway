@@ -19,6 +19,17 @@ export const guideContent = z
           slug: z.string().regex(/^[a-z0-9][a-z0-9-]{0,63}$/),
           title: heading,
           adminOnly: z.boolean(),
+          flow: z
+            .array(
+              z.strictObject({
+                label: z.string().trim().min(1).max(8),
+                detail: z.string().trim().min(1).max(400),
+              }),
+            )
+            .min(3)
+            .max(5)
+            .optional(),
+          checks: z.array(z.string().trim().min(1).max(140)).min(2).max(6).optional(),
           sections: z
             .array(z.strictObject({ title: heading, body: z.string().trim().min(1).max(8000) }))
             .min(1)

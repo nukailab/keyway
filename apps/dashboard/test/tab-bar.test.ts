@@ -105,7 +105,11 @@ test("更多 combines short lists without dropping unpinned pages or repeating t
     const all = flat(groups);
     const tabs = defaultTabs(context, all);
     const more = moreGroups(context, groups, tabs);
-    expect(more.length).toBe(context === "console" ? 2 : 1);
+    if (groups === guest) expect(more).toHaveLength(1);
+    else {
+      expect(more.at(-1)?.title).toBe("說明與支援");
+      expect(paths(more.at(-1)!.items)).toEqual(["/status", "/guides"]);
+    }
     expect(paths(flat(more))).toContain("/status");
     expect(paths(flat(more))).toEqual(paths(all.filter((node) => !tabs.includes(node))));
   }
@@ -116,5 +120,5 @@ test("更多 combines short lists without dropping unpinned pages or repeating t
     ["/admin/tokens", "/admin/sign-in", "/admin/sync", "/admin/audit"],
     flat(admin),
   );
-  expect(moreGroups("console", admin, operations)).toHaveLength(1);
+  expect(moreGroups("console", admin, operations)).toHaveLength(2);
 });

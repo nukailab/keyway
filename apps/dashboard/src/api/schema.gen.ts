@@ -20798,6 +20798,11 @@ export interface components {
                 slug: string;
                 title: string;
                 adminOnly: boolean;
+                flow?: {
+                    label: string;
+                    detail: string;
+                }[];
+                checks?: string[];
                 sections: {
                     title: string;
                     body: string;

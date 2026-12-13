@@ -36,3 +36,12 @@ test("search checks every term across headings and body, with case and width nor
   expect(searchGuides([a, b], "vpn")).toEqual([a, b]);
   expect(searchGuides([a, b], "xxxx")).toEqual([]);
 });
+test("support group keeps the same order in both workspaces", () => {
+  for (const context of ["workspace", "console"] as const) {
+    const tree = navTree(context, { roles: ["admin", "member"] });
+    expect(tree.find((g) => g.title === "說明與支援")?.items.map((n) => n.path)).toEqual([
+      "/status",
+      "/guides",
+    ]);
+  }
+});

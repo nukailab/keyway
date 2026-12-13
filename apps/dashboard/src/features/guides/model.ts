@@ -10,8 +10,15 @@ const normalize = (value: string) => value.normalize("NFKC").toLowerCase();
 export function searchGuides(items: Guide[], q: string) {
   const words = normalize(q).split(/\s+/).filter(Boolean);
   if (!words.length) return items;
-  return items.filter(({ title, sections }) => {
-    const text = normalize([title, ...sections.flatMap((s) => [s.title, s.body])].join("\n"));
+  return items.filter(({ title, sections, flow = [], checks = [] }) => {
+    const text = normalize(
+      [
+        title,
+        ...checks,
+        ...flow.flatMap((step) => [step.label, step.detail]),
+        ...sections.flatMap((s) => [s.title, s.body]),
+      ].join("\n"),
+    );
     return words.every((word) => text.includes(word));
   });
 }

@@ -54,14 +54,17 @@ export function moreGroups(
 ): NavGroup[] {
   const pinned = new Set(tabs.map((node) => node.path));
   const items = groups.flatMap((group) => group.items).filter((item) => !pinned.has(item.path));
-  if (context === "console") {
-    const ops = groups.find((group) => group.title === "維運");
-    const resources = items.filter((item) => !ops?.items.includes(item));
-    const operations = items.filter((item) => ops?.items.includes(item));
-    if (resources.length >= 3 && operations.length >= 3)
-      return [{ items: resources }, { title: ops?.title, items: operations }];
-  }
-  return items.length ? [{ items }] : [];
+  const result: NavGroup[] = [];
+  const support = groups.find((group) => group.title === "說明與支援");
+  const help = items.filter((item) => support?.items.includes(item));
+  const main = help.length === 2 ? items.filter((item) => !help.includes(item)) : items;
+  const ops = context === "console" ? groups.find((group) => group.title === "維運") : undefined;
+  const split = main.findIndex((item) => ops?.items.includes(item));
+  if (split >= 3 && main.length - split >= 3)
+    result.push({ items: main.slice(0, split) }, { title: ops?.title, items: main.slice(split) });
+  else if (main.length) result.push({ items: main });
+  if (help.length === 2) result.push({ title: support?.title, items: help });
+  return result;
 }
 
 /**
