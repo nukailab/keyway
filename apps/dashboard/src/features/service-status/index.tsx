@@ -115,14 +115,16 @@ export function StatusPage({
     );
   if (selected)
     return (
-      <InfrastructureView
-        id={selected}
-        data={infrastructure.data}
-        failed={infrastructure.isError}
-        refreshing={infrastructure.isFetching}
-        retry={() => void infrastructure.refetch()}
-        onBack={() => back("services")}
-      />
+      <ViewTransition viewKey={`hardware/${selected}`} depth={1}>
+        <InfrastructureView
+          id={selected}
+          data={infrastructure.data}
+          failed={infrastructure.isError}
+          refreshing={infrastructure.isFetching}
+          retry={() => void infrastructure.refetch()}
+          onBack={() => back("services")}
+        />
+      </ViewTransition>
     );
   if (!data.configured || data.services.length === 0)
     return (

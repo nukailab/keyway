@@ -100,3 +100,32 @@ test("SMART shows physical slots, a missing last point, and the actual retention
   expect(html).toContain("平均 39 °C");
   expect(html).toMatch(/aria-valuetext="[^"]*最高溫度 —"/);
 });
+
+test("R730 shows sixteen physical slots, prioritises faults and suppresses ambiguous or stale readings", () => {
+  const disk = example.disks[0];
+  const render = (data: InfrastructureData) =>
+    renderToStaticMarkup(
+      <InfrastructureView
+        id="idrac"
+        data={{ ...data, sections: [{ ...example.sections[0], id: "idrac" }] }}
+        failed={false}
+        refreshing={false}
+        retry={() => {}}
+        onBack={() => {}}
+      />,
+    );
+  const html = render({ ...example, disks: [{ ...disk, slot: 0, state: "normal" }, disk] });
+  expect(html.match(/class="r730-tray"/g)).toHaveLength(16);
+  expect(html).toContain("槽位 4，嚴重，溫度 39 °C");
+  expect(html).toContain("未通過");
+  for (const data of [
+    { ...example, stale: true },
+    { ...example, collectedAt: null },
+    { ...example, disks: [disk, disk] },
+    { ...example, disks: [{ ...disk, slot: 16 }] },
+  ]) {
+    const missing = render(data);
+    expect(missing).toContain("槽位 0，未知，溫度 —");
+    expect(missing).not.toContain("未通過");
+  }
+});

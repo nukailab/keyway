@@ -1,3 +1,7 @@
+import { useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import { Button } from "@/ui/button";
+import "./drive-enclosure.css";
 import { PageHeader, RefreshButton } from "@/components/page-layout";
 import { formatDateTime } from "@/ui/lib/format";
 import { NavigationRow, Row, Section, ValueRow } from "@/ui/list";
@@ -138,39 +142,125 @@ function Trend({ trend, step }: { trend: Group["trend"]; step: number }) {
   );
 }
 
-function DiskList({ disks }: { disks: Disk[] }) {
+const slots = Array.from({ length: 16 }, (_, index) => index);
+const severity = { critical: 0, warning: 1, unknown: 2, normal: 3 };
+
+function DriveEnclosure({ data }: { data: InfrastructureData }) {
+  const [selected, select] = useState<number | null>(null);
+  const bays = slots.map((slot) => {
+    if (data.stale || !data.collectedAt) return undefined;
+    const records = data.disks.filter((disk) => disk.slot === slot);
+    return records.length === 1 ? records[0] : undefined;
+  });
+  const priority = bays.reduce<Disk | undefined>(
+    (best, disk) => (disk && (!best || severity[disk.state] < severity[best.state]) ? disk : best),
+    undefined,
+  );
+  const slot = selected ?? priority?.slot ?? 0;
+  const disk = bays[slot];
+  const { tone, label } = states[disk?.state ?? "unknown"];
+  const temp = reading(disk?.temperatureC ?? null, "°C");
+  const facts = disk
+    ? [
+        ["可讀取", disk.readable === null ? "—" : disk.readable ? "是" : "否"],
+        ["SMART", disk.passed === null ? "—" : disk.passed ? "通過" : "未通過"],
+        ["通電", reading(disk.powerOnHours, "小時")],
+        ["累計瑕疵", reading(disk.grownDefects)],
+        ["未修正", reading(disk.uncorrected)],
+        ["新增錯誤", reading(disk.newErrors)],
+      ]
+    : [];
   return (
-    <Section caption="磁碟明細" info="新增錯誤計算最近 15 分鐘。破折號表示沒有資料。">
-      {!disks.length && <Row label="尚無磁碟資料" />}
-      {disks.map((disk) => {
-        const { tone, label } = states[disk.state];
-        const facts = [
-          ["可讀取", disk.readable === null ? "—" : disk.readable ? "是" : "否"],
-          ["SMART", disk.passed === null ? "—" : disk.passed ? "通過" : "未通過"],
-          ["溫度", reading(disk.temperatureC, "°C")],
-          ["通電", reading(disk.powerOnHours, "小時")],
-          ["累計瑕疵", reading(disk.grownDefects)],
-          ["未修正", reading(disk.uncorrected)],
-          ["新增錯誤", reading(disk.newErrors)],
-        ];
-        return (
-          <li key={disk.slot} className="px-4 py-3">
-            <h3 className="mb-2 flex items-center gap-2 font-medium">
+    <Section
+      caption="PowerEdge R730"
+      info="面向機箱，由左至右為槽位 0 至 15。指示燈代表監控狀態，問號表示未知。新增錯誤計算最近 15 分鐘。"
+    >
+      <li className="px-4 py-4">
+        <div className="r730">
+          <div className="r730-face">
+            <div className="r730-rail" aria-hidden="true">
+              <span>R730</span>
+              <b />
+              <i />
+            </div>
+            <div className="r730-bays">
+              {slots.map((index) => {
+                const state = bays[index]?.state ?? "unknown";
+                return (
+                  <span
+                    key={index}
+                    className="r730-tray"
+                    aria-hidden="true"
+                    data-state={state}
+                    data-selected={slot === index}
+                  >
+                    <span>{index}</span>
+                    <i />
+                    <b>{state === "unknown" ? "?" : state === "normal" ? "" : "!"}</b>
+                  </span>
+                );
+              })}
+              <input
+                type="range"
+                min={0}
+                max={slots.length - 1}
+                value={slot}
+                onChange={(event) => select(event.currentTarget.valueAsNumber)}
+                aria-label="選擇硬碟槽位"
+                aria-valuetext={`槽位 ${slot}，${label}，溫度 ${temp}`}
+              />
+            </div>
+          </div>
+        </div>
+        <div className="my-3 flex items-center justify-between gap-2">
+          <Button
+            variant="secondary"
+            className="size-11 rounded-full"
+            size="icon"
+            aria-label="上一槽"
+            disabled={!slot}
+            onClick={() => select(slot - 1)}
+          >
+            <ChevronLeft />
+          </Button>
+          <h3
+            aria-live="polite"
+            aria-atomic="true"
+            className="flex flex-wrap items-center justify-center gap-x-3 font-medium tabular-nums"
+          >
+            槽位 {slot}
+            <span className="flex items-center gap-1.5 text-sm">
               <StateDot tone={tone} />
-              槽位 {disk.slot}
-              <span className="ml-auto text-sm">{label}</span>
-            </h3>
-            <dl className="grid grid-cols-3 gap-2 tabular-nums sm:grid-cols-4 xl:grid-cols-7">
-              {facts.map(([title, value]) => (
-                <div key={title}>
-                  <dt className="text-xs text-muted-foreground">{title}</dt>
-                  <dd className="text-sm">{value}</dd>
-                </div>
-              ))}
-            </dl>
-          </li>
-        );
-      })}
+              {label}
+            </span>
+            <span className="text-sm text-muted-foreground">{temp}</span>
+          </h3>
+          <Button
+            variant="secondary"
+            className="size-11 rounded-full"
+            size="icon"
+            aria-label="下一槽"
+            disabled={slot === slots.length - 1}
+            onClick={() => select(slot + 1)}
+          >
+            <ChevronRight />
+          </Button>
+        </div>
+        {disk ? (
+          <dl className="grid grid-cols-3 gap-x-2 gap-y-3 tabular-nums lg:grid-cols-6">
+            {facts.map(([title, value]) => (
+              <div key={title}>
+                <dt className="text-xs text-muted-foreground">{title}</dt>
+                <dd className="text-sm wrap-anywhere">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <p className="text-center text-sm text-muted-foreground">
+            {data.stale ? "硬體資料已過期" : "尚無磁碟資料"}
+          </p>
+        )}
+      </li>
     </Section>
   );
 }
@@ -199,6 +289,7 @@ export function InfrastructureView({
         <Unavailable data={data} failed={failed} retry={retry} />
       ) : (
         <>
+          {(id === "smart" || id === "idrac") && <DriveEnclosure data={data} />}
           <Section
             caption="目前狀態"
             footer={
@@ -223,7 +314,6 @@ export function InfrastructureView({
             ))}
           </Section>
           <Trend trend={group.trend} step={data.trendStepSeconds} />
-          {id === "smart" && <DiskList disks={data.disks} />}
         </>
       )}
     </>
